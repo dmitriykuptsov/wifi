@@ -1,0 +1,211 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[top=22mm,bottom=21mm,left=19mm,right=19mm,headheight=15pt,headsep=15pt,footskip=29pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,fix-cm,newtxmath}
+\usepackage[lining]{sourceserifpro}
+\usepackage[default,tabular,lining]{sourcesanspro}
+\usepackage{zi4,microtype,booktabs,array,fancyhdr,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{142E40}
+\definecolor{sea}{HTML}{006F65}
+\definecolor{rust}{HTML}{B3441D}
+\definecolor{slate}{HTML}{4A6174}
+\definecolor{rulegray}{HTML}{CBD8DC}
+\definecolor{wash}{HTML}{EFF5F5}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,pdftitle={Reproducing the IEEE 802.11g backoff factors},pdfsubject={Kuptsov et al. (2014), Section 6, Table 3 and Figures 19--21}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\arrayrulecolor{rulegray}
+\newcolumntype{Y}{>{\raggedleft\arraybackslash}X}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrule}{\color{rulegray}\hrule height 0.5pt}
+\renewcommand{\footrule}{\color{rulegray}\hrule height 0.5pt}
+\fancyhead[L]{\small\bfseries\color{sea}IEEE 802.11g\quad\color{slate} / \quad NUMERICAL REPRODUCTION}
+\fancyhead[R]{\small\color{slate}Kuptsov et al.\quad\textbullet\quad Computer Networks\enspace 2014}
+\fancyfoot[L]{\small\color{slate}Wireless backoff\quad / \quad Section 6 and Appendix A}
+\fancyfoot[R]{\small\bfseries\color{sea}\thepage\quad\color{slate}/\quad 4}
+\newcommand{\heading}[2]{\pdfbookmark[1]{#2}{sec\thepage}%
+  {\fontsize{10}{13}\selectfont\bfseries\color{sea}\textls[70]{#1}\par}\vspace{1pt}
+  {\rmfamily\bfseries\fontsize{25}{28}\selectfont #2\par}\vspace{1pt}}
+\newcommand{\subhead}[1]{\par\vspace{4pt}{\fontsize{14}{16}\selectfont\bfseries #1\par}\nopagebreak}
+\newcommand{\note}[1]{{\fontsize{9.7}{12}\selectfont\color{slate}#1\par}}
+\newcommand{\lead}[1]{{\fontsize{12}{15}\selectfont #1\par}}
+\newcommand{\us}[1]{\ensuremath{#1\,\mu\mathrm{s}}}
+\newcommand{\tagtext}[1]{\textcolor{sea}{\textbf{#1}}}
+\newcommand{\cue}[2]{\par\noindent\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+  \vspace{4pt}\leftskip=7pt\rightskip=7pt\tagtext{#1}\enspace #2\par\vspace{4pt}}}\par}
+\newcommand{\solid}{\tikz[baseline=-.5ex]\draw[sea,line width=1.7pt](0,0)--(16pt,0);}
+\newcommand{\dash}{\tikz[baseline=-.5ex]\draw[slate,dashed,line width=1.25pt](0,0)--(16pt,0);}
+\newcommand{\dotmark}{\tikz[baseline=-.5ex]\draw[ink,fill=white,line width=.9pt](0,0)circle(2pt);}
+\newcommand{\expmark}{\tikz[baseline=-.5ex]\draw[rust,line width=1pt](0,0)--(16pt,0) node[midway,fill=rust,diamond,inner sep=1.65pt]{};}
+\usetikzlibrary{shapes.geometric}
+\pgfplotsset{
+  common/.style={width=202pt,height=135pt,scale only axis,axis lines=left,
+    axis line style={draw=rulegray,-},ymajorgrids=true,grid style={draw=rulegray,line width=.4pt},
+    tick style={draw=none},ticklabel style={font=\fontsize{9}{10}\selectfont,color=slate},
+    yticklabel style={/pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/precision=1},
+    xlabel={Stations, $N$},xlabel style={font=\small,color=slate,at={(axis description cs:.5,0)},anchor=north,yshift=-13pt},
+    title style={at={(axis description cs:0,1)},anchor=south west,xshift=-3pt,yshift=2pt,font=\bfseries\large,color=ink},
+    clip=false},
+  solved/.style={sea,line width=1.7pt,no marks},
+  constant/.style={slate,dashed,line width=1.25pt,no marks},
+  printed/.style={only marks,mark=o,mark size=1.65pt,draw=ink,mark options={fill=white,line width=.7pt}},
+  measured/.style={rust,line width=1pt,mark=diamond*,mark size=2.6pt}}
+\newcommand{\theorypanel}[2]{%
+\begin{tikzpicture}
+  \begin{axis}[common,title={#1},xmin=1,xmax=51,ymin=1,ymax=3.05,
+    xtick={2,10,20,30,40,50},ytick={1,1.5,2,2.5,3}]
+   \addplot[constant] table[x=N,y=#2_constant]{figure19.dat};
+   \addplot[solved] table[x=N,y=#2_292]{figure19.dat};
+   \addplot[printed] table[x=N,y=#2_plotted]{figure19.dat};
+  \end{axis}
+\end{tikzpicture}}
+\newcommand{\measurepanel}[2]{%
+\begin{tikzpicture}
+  \begin{axis}[common,title={#1},height=115pt,xmin=1.7,xmax=12.3,ymin=1,ymax=2.04,
+      xtick={2,4,6,8,10,12},ytick={1,1.2,1.4,1.6,1.8,2}]
+   \addplot[measured] table[x=N,y=#2_experiment]{figures20_21.dat};
+   \addplot[solved] table[x=N,y=#2_366]{figures20_21.dat};
+   \addplot[printed,mark size=2.1pt] table[x=N,y=#2_plotted]{figures20_21.dat};
+  \end{axis}
+\end{tikzpicture}}
+\makeatletter
+\newcommand{\insertrows}[1]{\@@input #1 }
+\makeatother
+\begin{document}\color{ink}\raggedright
+\heading{01\quad / \quad MAIN FINDINGS}{Reproducing the backoff factors}
+\lead{The numerical solution matches \textbf{21 of 22 factors in Table 3} to two decimals. It also follows all 98 theoretical points in Figure 19 to within 0.001 in $r$. The factor $r$ controls how sharply the contention window changes between retry stages.}
+
+\subhead{How the factor changes with the number of stations}
+{\small\color{slate}Backoff factor $r$\hfill\dotmark\enspace Figure 19\qquad\solid\enspace Reconstructed timing\qquad\dash\enspace Fixed durations\par}
+\vspace{2pt}
+\theorypanel{Penalty}{penalty}\hfill\theorypanel{Rollback}{rollback}\par
+\note{The circles mark the paper's theoretical values. At 50 stations the reconstruction gives 2.938 for penalty and 2.618 for rollback. Holding the Table 2 durations fixed gives 2.182 and 1.947.}
+
+\subhead{What reproduces the paper}
+Table 2 gives a collision duration of \us{292} excluding backoff. Section 6 includes backoff in the duration but leaves its numerical value unspecified. The curves agree with adding half the expected window in slots, $B=9W/2$ microseconds, to the duration in Eq.\ (8), where $W=E[CW]$. This timing rule is inferred from the results.
+
+{\small
+\begin{tabularx}{\linewidth}{lYYYY}
+\toprule
+\textbf{Mean absolute error in $r$} & \multicolumn{2}{c}{\textbf{Table 3 \enspace / \enspace $N=2$--12}} & \multicolumn{2}{c}{\textbf{Figure 19 \enspace / \enspace $N=2$--50}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Calculation & Penalty & Rollback & Penalty & Rollback\\
+\midrule
+\insertrows{errors.tex}
+\bottomrule
+\end{tabularx}\par}
+\note{Each error is the average absolute difference from the printed or plotted factor. The supplied R script stops at 12 stations. Its two series are compared under their original plot labels.}
+
+\cue{Check on optimality}{Matching Figure 19 does not establish a throughput maximum. Equation (8) holds durations fixed during differentiation. If backoff varies with the window, the derivative changes. Page 4 quantifies the effect.}
+\vfill
+\note{\textbf{Source}\enspace D. Kuptsov, B. Nechaev, A. Lukyanenko and A. Gurtov, \emph{How penalty leads to improvement: A measurement study of wireless backoff in IEEE 802.11 networks}, Computer Networks (2014). \href{https://doi.org/10.1016/j.comnet.2014.09.008}{doi.org/10.1016/j.comnet.2014.09.008}. All references use the supplied proof, \texttt{backoff-measure.pdf}, pp.\ 13--15 and 19--20.}
+
+\newpage
+\heading{02\quad / \quad TABLE 3}{Which windows explain Table 3?}
+\lead{The factor columns follow the nominal \us{292} timing with backoff. The expected-window column follows the \us{366} timing used for the measurement comparison. A single timing choice fails to reproduce all three columns together.}
+
+\subhead{Published values and numerical solutions}
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{rYYYYYYYYY}
+\toprule
+& \multicolumn{2}{c}{\textbf{Fixed window}} & \multicolumn{3}{c}{\textbf{Expected window $W$}} & \multicolumn{2}{c}{\textbf{Penalty $r$}} & \multicolumn{2}{c}{\textbf{Rollback $r$}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+$N$ & Paper & Solved & Paper & \tagtext{292} & \textcolor{rust}{\textbf{366}} & Paper & \tagtext{292} & Paper & \tagtext{292}\\
+\midrule
+\insertrows{table3.tex}
+\bottomrule
+\end{tabularx}\par}
+\note{Window units are slots. The headings 292 and 366 identify base collision durations in microseconds before adding $B$. The fixed solution holds the duration at \us{292}. The paper attributes its fixed column to prior work [3].}
+
+\subhead{Three checks on the published numbers}
+\tagtext{Fixed window.} The mean absolute difference is 0.073 slots. The largest discrepancy occurs at ten stations, where Eq.\ (8) gives 82.58 and Table 3 gives 82.87. The integer throughput search in the supplied R script selects 83.
+
+\tagtext{Expected window.} Changing the base from \us{292} to \us{366} reduces the mean absolute difference from 5.468 to 0.038 slots. At 12 stations, the window that generates the published factors is 191.53. The paper lists 200.5, close to the 200.40 obtained with \us{366}.
+
+\tagtext{Backoff factors.} Only rollback at two stations misses at two decimals. Equation (1) gives 1.0984 and the Figure 19 marker is about 1.098. Both round to 1.10, while Table 3 prints 1.11. All 11 penalty factors agree after rounding.
+
+\subhead{What changed from the original scripts}
+\texttt{wifi\_approximation.R} uses $CW_{\min}=2$ in both root searches. Section 6 uses 16. The first search implements a version of the rollback equation but plots it as penalty. The second solves the penalty equation and plots it as rollback. In the first polynomial, the term $-a p_c$ must be $+a p_c$ after rearranging Eq.\ (1). Here $a=2(W+0.5)(1-c^7)/(16(1-c))$ with $c=p_c$ and the paper's minimum window. The new solver evaluates the sums directly.
+
+\cue{At 12 stations}{The original R plot labels give 2.1639 for penalty and 2.4200 for rollback. Solving the paper's equations with the reconstructed timing gives 1.9007 and 1.6992.}
+
+\note{\texttt{ecw.R} uses six stages and recycles the full vector of factors in each row, producing repeated rows. \texttt{compute.py} omits $p_t$ from $p_s$, searches the wrong window range and stops before solving for $r$. The reproduction leaves all three files unchanged.}
+
+\newpage
+\heading{03\quad / \quad FIGURES 20 AND 21}{Theory and measured peaks}
+\lead{Both theoretical curves rise with station count. The experimental peaks lie above the reconstructed curves at every station count. The mean gap is 0.109 in $r$ for penalty and 0.142 for rollback when both use \us{366}.}
+
+{\small\color{slate}Backoff factor $r$\hfill\dotmark\enspace Published theory\qquad\solid\enspace Recalculated at \us{366}\qquad\expmark\enspace Measured peak\par}
+\vspace{2pt}
+\measurepanel{Penalty \enspace / \enspace Figure 20}{penalty}\hfill\measurepanel{Rollback \enspace / \enspace Figure 21}{rollback}\par
+
+{\small
+\begin{tabularx}{\linewidth}{rYYYYYYY}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Penalty $r$}}& \multicolumn{4}{c}{\textbf{Rollback $r$}}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+$N$ & Plot & \tagtext{366} & \textcolor{rust}{Peak} & Plot & \textcolor{slate}{345} & \tagtext{366} & \textcolor{rust}{Peak}\\
+\midrule
+\insertrows{figures20_21.tex}
+\bottomrule
+\end{tabularx}\par}
+\note{Plot gives the theoretical marker read from the PDF. Peak gives the factor at the measured throughput maximum. The numeric headings give the base collision duration in microseconds. Differences of 0.001 or less are within the working precision of the plot comparison.}
+
+\subhead{Which collision duration does Figure 21 imply?}
+Section 6 reports roughly 1,000-byte packets and base collision times of \us{366} for penalty and \us{345} for rollback. With \us{345}, the calculated rollback curve falls below the plotted theory by 0.0042 on average. With \us{366}, the maximum difference falls below 0.0001 in both figures.
+
+As a check, solving backwards from each of the 22 theoretical markers gives base durations within \us{0.15} of \us{366} under the inferred rule. This suggests both plots used the same timing. The available scripts do not establish which timing the authors used.
+
+\note{All 22 experimental markers agree with the vectors in \texttt{wifi\_approximation.R} at the study's 0.1 step. With \us{345}, rollback's mean absolute error against the measured peaks is 0.147. These comparisons use published peaks. The workspace contains no raw throughput traces for re-estimating them.}
+
+\newpage
+\heading{04\quad / \quad METHOD AND VALIDATION}{What does the model maximize?}
+\lead{The paper assumes saturated stations at one rate, all within hearing range. For that model, the derivative depends on whether the duration of a busy slot changes with the attempt probability.}
+
+\subhead{From attempt probability to a backoff factor}
+Write $p=p_t$, $q=1-p$ and $W=2/p-1$. Equations (3)--(7) give the idle, successful and collision probabilities per slot, followed by throughput. The nominal inputs are $S=1{,}540$ bytes, $t_n=\us{9}$, $t_s=\us{322}+B$ and $t_c=\us{292}+B$.
+\[
+ p_n=q^N,\qquad p_s=Np q^{N-1},\qquad c=p_c=1-p_n-p_s,\qquad
+ F=\frac{8 S p_s}{p_s t_s+c t_c+p_n t_n}\quad\text{(Mb/s for times in $\mu$s).}
+\]
+For a given $p$, solve each of the following equations for $r\ge 1$. These are the seven-stage sums in Appendix A, equivalent to Eqs.\ (1) and (2). Write $a_i=c^i/\sum_{j=0}^{6} c^j$ and $b_i=(16r^i-1)/2$.
+\[
+ \text{Rollback}\quad W=\sum_{i=0}^{6}a_i b_{6-i},
+ \qquad\qquad
+ \text{Penalty}\quad W=\frac{\sum_{i=0}^{6}a_i b_i+(1-c)b_6}{2-c}.
+\]
+
+\subhead{Three ways to handle backoff time}
+\tagtext{Fixed durations.} Setting $B=0$ uses Table 2 directly. Differentiating with constant durations gives Eq.\ (8), equivalently $G(p)=0$ with
+\[
+ G(p)=(Np-1)t_c+(t_c-t_n)q^N.
+\]
+\tagtext{Reconstructed timing.} Substitute $B(p)=t_n W/2=t_n(1/p-1/2)$ into $t_c$ in $G(p)=0$. This reproduces the curves. It treats the duration as fixed when taking the derivative, then updates it to agree with the resulting window.
+
+\tagtext{Variable durations.} If both busy durations include $B(p)$ before differentiation, the stationarity condition instead becomes
+\[
+ G(p)+p q B'(p)(1-q^N)=0,\qquad B'(p)=-t_n/p^2.
+\]
+{\small
+\begin{tabularx}{\linewidth}{lYYYYY}
+\toprule
+\textbf{At 12 stations} & \textbf{Window} & \textbf{Penalty} & \textbf{Rollback} & \multicolumn{2}{c}{\textbf{Throughput (Mb/s)}}\\
+\cmidrule(lr){5-6}
+Calculation & $W$ & $r$ & $r$ & $B=0$ & $B=t_nW/2$\\
+\midrule
+\insertrows{sensitivity.tex}
+\bottomrule
+\end{tabularx}\par}
+\note{Compare values within a throughput column. The maxima are 31.28 and 18.38 Mb/s under the respective assumptions. These are model calculations. The variable-duration case tests the inferred convention, whose physical interpretation is uncertain because Appendix A already averages a random counter.}
+
+\subhead{Numerical checks}
+The R solver brackets $p$ in $[0,1]$ and $r$ in $[1,4]$. Across all runs, the closed-form window residuals are below $2\times10^{-11}$ slots. Direct maximization agrees with the corresponding $p$ roots within $10^{-8}$, holding backoff at its solved value for the reconstruction. Vector marker coordinates were calibrated against the grid lines on page 15 of the supplied PDF.
+\end{document}

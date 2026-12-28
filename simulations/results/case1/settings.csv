@@ -1,0 +1,2 @@
+seed,repeats,warmup,check_events,min_r,max_r,step,idle_us,success_us,collision_us,frame_bytes
+20270101,10,4000,150000,1,2.6,0.01,9,322,292,1540

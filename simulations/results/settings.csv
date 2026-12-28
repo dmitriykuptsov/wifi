@@ -1,0 +1,2 @@
+stations,protocols,min_r,max_r,step,repeats,events,check_events,slots,warmup,seed,idle_us,success_us,collision_us,frame_bytes
+2 3 4 5 6 7 8 9 10 11 12,penalty rollback,1,2.6,0.02,5,20000,80000,200000,2000,20261229,9,322,292,1540

@@ -6,13 +6,15 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import fmean, stdev
 
-from backoff import NOMINAL, PROTOCOLS, simulate
+from backoff import NOMINAL, PROTOCOLS, STANDARD_FACTOR, simulate
 from frozen_model import predict
 from model import benchmark
 from run_study import HERE, evaluate, factor_grid, trial_seed, write_csv
 
 COUNTS = range(2, 13)
 GRID = factor_grid(1, 2.6, 0.01)
+CHECK_EVENTS = 150_000
+WARMUP = 4_000
 METRICS = (
     "mean_counter",
     "mean_width",
@@ -28,14 +30,19 @@ METRICS = (
 
 def solve(config):
     n, protocol = config
-    return [dict(n=n, protocol=protocol, r=r, **predict(n, protocol, r)) for r in GRID]
+    if protocol == "fixed":
+        return [
+            dict(n=n, width=w, **predict(n, "fixed", fixed_width=w))
+            for w in range(2, 161)
+        ]
+    factors = (STANDARD_FACTOR,) if protocol == "standard" else GRID
+    return [
+        dict(n=n, protocol=protocol, r=r, **predict(n, protocol, r)) for r in factors
+    ]
 
 
 def fixed(n):
-    candidates = [
-        dict(n=n, width=w, **predict(n, "fixed", fixed_width=w)) for w in range(2, 161)
-    ]
-    return max(candidates, key=lambda row: row["mbps"])
+    return max(solve((n, "fixed")), key=lambda row: row["mbps"])
 
 
 def check_fixed(job):
@@ -205,8 +212,8 @@ if __name__ == "__main__":
     parser.add_argument("--reference", type=Path, default=HERE / "results" / "refined")
     parser.add_argument("--seed", type=int, default=20270101)
     parser.add_argument("--repeats", type=int, default=10)
-    parser.add_argument("--check-events", type=int, default=150000)
-    parser.add_argument("--warmup", type=int, default=4000)
+    parser.add_argument("--check-events", type=int, default=CHECK_EVENTS)
+    parser.add_argument("--warmup", type=int, default=WARMUP)
     args = parser.parse_args()
     if args.repeats < 2 or min(args.workers, args.check_events) < 1 or args.warmup < 0:
         parser.error(

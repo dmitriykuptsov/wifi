@@ -1,5 +1,27 @@
 # Simulating penalty and rollback backoff
 
+## Web simulator
+
+From the project directory, start the local server with Python 3.10 or newer. It uses only the standard library.
+
+```sh
+python3 simulations/web.py
+```
+
+Open [WiFi Lab](http://127.0.0.1:8000/). Use `--port 8001` to change the port. Press Ctrl+C in the terminal to stop the server.
+
+The page runs an initial eight-node Penalty trial. Choose **Standard backoff**, **Penalty backoff**, **Rollback backoff** or **Fixed window**, set 2–12 nodes and select **Run simulation**. Every node always has data to send. The diagram shows the selected network. Hover over or tap a node after a run to see its successful transmissions. The moving dots illustrate traffic and do not represent individual measured events.
+
+Each run uses Case 1 frozen counters, a fresh seed, 4,000 warm-up busy slots and 150,000 measured busy slots. A collision counts once regardless of how many nodes transmit together.
+
+**Collision probability per busy slot** appears as a percentage next to each count. The theoretical probability is `p_collision_slot / (p_success + p_collision_slot)`. The simulated probability is `collisions / 150000`. The difference is simulated minus theoretical in percentage points (pp). Only the displayed theoretical count is rounded to a whole number. The CSV includes both probabilities as fractions from 0 to 1.
+
+**Maximum throughput** is the highest predicted aggregate rate on the study grid for the selected node count. Penalty and Rollback search factors 1.00–2.60 in steps of 0.01. Fixed window searches integer widths 2–160. Standard uses binary exponential backoff at a fixed factor of 2, so its result is the predicted saturation rate at the selected node count. Its graph compares node counts. The simulated rate comes from a fresh trial at the displayed setting and can exceed the prediction slightly.
+
+**Run history** keeps previous trials until the page reloads. **Export CSV** saves the displayed run with the unrounded prediction, measured counts, per-node successes and seed. To repeat a trial using `simulate`, pass its seed, node count, protocol, warm-up, busy slot count as `events`, and applicable `r` or `fixed_width`.
+
+## Study and reports
+
 [Simulation report](results/simulation.pdf) · [Windows and mean draws for 2–12 stations](results/windows.csv) · [Fixed-window trials](results/fixed.csv) · [Factors and throughput](results/peaks.csv)
 
 **Case 1 with frozen counters** · [Four-page report](results/case1/case1.pdf) · [Mathematical derivation](CASE1.md) · [Predicted factors and validation](results/case1/peaks.csv)
@@ -46,6 +68,7 @@ print(simulate(12, "fixed", fixed_width=100, seed=42).metrics())
 
 - All N stations always have a frame ready, hear each other and use identical Table 2 durations. The only failure is collision. There is no rate adaptation, capture, hidden-terminal effect, TCP feedback or queue depletion.
 - The width at stage i is 16 times r raised to i, rounded to the nearest integer with halves rounded up. The draw is uniform from 0 through width minus one. The maximum stage is 6. A packet is dropped after seven failed attempts including its initial attempt.
+- **Standard** starts every frame at stage 0 and advances one stage after each collision. Its factor is always 2. Counter draws range from 0–15 initially to 0–1,023 at stage 6. Call `simulate(8, "standard")` for an eight-node trial. The original paper comparison scripts continue to sweep Penalty and Rollback.
 - **Rollback** starts at stage 6, moves down one stage on failure and returns to 6 for each new frame.
 - **Penalty** starts at stage 0. Success on the first attempt of a normal frame penalizes the next frame. Every attempt of that penalized frame uses stage 6. Its successor is always normal. Normal retries move up one stage. This follows Figure 2 and Appendix A.
 - The scheduler advances a shared clock by the minimum remaining counter. Each tick is an idle slot. All stations at zero transmit together. One transmitter succeeds, and two or more collide. Only transmitters update their retry and penalty states. New zero draws are eligible at the next contention opportunity.

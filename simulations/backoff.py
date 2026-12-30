@@ -11,7 +11,9 @@ from random import Random
 
 STAGES = 7
 MIN_WIDTH = 16
+# Only the two study protocols sweep r. Standard DCF always doubles the width.
 PROTOCOLS = ("penalty", "rollback")
+STANDARD_FACTOR = 2
 
 
 @dataclass(frozen=True)
@@ -97,7 +99,9 @@ def rules(protocol, r, fixed_width=None):
         ]
     if fixed_width is not None:
         raise ValueError("Only fixed backoff uses fixed_width")
-    if protocol not in PROTOCOLS or not isfinite(r) or r < 1:
+    if protocol == "standard":
+        r = STANDARD_FACTOR
+    elif protocol not in PROTOCOLS or not isfinite(r) or r < 1:
         raise ValueError("Expected penalty or rollback and finite r >= 1")
     widths = [floor(MIN_WIDTH * r**i + 0.5) for i in range(STAGES)]
     result = []

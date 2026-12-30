@@ -59,6 +59,25 @@ def slow_trace(n, protocol, r, seed, warmup, events):
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_standard_backoff(self):
+        table = rules("standard", 1.0)
+        self.assertEqual([s.width for s in table], [16, 32, 64, 128, 256, 512, 1024])
+        self.assertTrue(all(s.on_success == 0 for s in table))
+        self.assertEqual([s.on_failure for s in table], [1, 2, 3, 4, 5, 6, 0])
+        self.assertEqual([s.drop_on_failure for s in table], [False] * 6 + [True])
+        # The reference steps through every idle and busy slot with r = 2.
+        observed = simulate(12, "standard", seed=23, warmup=55, events=1200)
+        self.assertEqual(
+            (
+                observed.idle,
+                observed.successes,
+                observed.collisions,
+                observed.attempts,
+                observed.drops,
+            ),
+            slow_trace(12, "standard", 2, 23, 55, 1200),
+        )
+
     def test_fixed_window_sweep(self):
         # A constant width of 16 must reproduce the r=1 control path exactly.
         a = simulate(12, "fixed", fixed_width=16, events=1000)

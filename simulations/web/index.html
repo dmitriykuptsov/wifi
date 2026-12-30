@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WiFi Lab · Backoff simulator</title>
+  <link rel="icon" href="/wifi.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="activity" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="history" viewBox="0 0 24 24"><path d="M3 5v5h5M3.4 10a9 9 0 1 1 .6 6M12 7.5V12l3 2"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 13.5A9 9 0 0 1 10.5 3.1a9 9 0 1 0 10.4 10.4Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="8.5" cy="6" r="2.3"/><circle cx="15.5" cy="12" r="2.3"/><circle cx="10.5" cy="18" r="2.3"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 .6 6"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1.5-.8l13 8a1 1 0 0 1 0 1.6l-13 8A1 1 0 0 1 6 20Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M10.5 7.6 6.4 15.3M13.5 7.6l4.1 7.7M8 18h8"/></symbol>
+    <symbol id="expand-icon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="1.6" fill="currentColor" fill-opacity=".08"/><path d="M4 16l-2.3 3a.6.6 0 0 0 .5 1h19.6a.6.6 0 0 0 .5-1L20 16"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="bars" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16M8 6h8M8 11h13M8 16h6" stroke-width="2.1"/></symbol>
+    <symbol id="gauge" viewBox="0 0 24 24"><path d="M3.4 18a10 10 0 1 1 17.2 0M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/><path d="M5 12h1m6-7v1M7 7l.7.7M18 12h1"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2" stroke-width="2.2"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap topbar">
+      <div class="brand"><img src="/wifi.svg" width="35" height="35" alt="">WiFi Lab</div>
+      <nav aria-label="Main">
+        <button type="button" id="simulator-tab" aria-current="page">
+          <svg class="icon"><use href="#activity"/></svg>Simulator
+        </button>
+        <button type="button" id="history-tab">
+          <svg class="icon"><use href="#history"/></svg>Run history
+        </button>
+      </nav>
+      <div class="utilities">
+        <button type="button" class="text-button" data-guide aria-label="Model guide">
+          <svg class="icon"><use href="#book"/></svg><span>Model guide</span>
+        </button>
+        <button id="theme" type="button" class="icon-button" aria-label="Switch to dark mode">
+          <svg class="icon"><use href="#moon"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="simulator">
+      <div class="page-title row">
+        <h1>Backoff simulator</h1>
+        <div class="status">
+          <span class="standard">IEEE 802.11g</span>
+          <button class="saturated" type="button" data-guide title="All nodes always have a frame ready">
+            <span></span>Channel saturated
+          </button>
+        </div>
+      </div>
+      <section class="setup" aria-label="Simulation setup">
+        <form class="card configuration" id="configuration">
+          <div class="row">
+            <h2><svg class="icon"><use href="#sliders"/></svg>Configuration</h2>
+            <button id="reset-config" class="text-button" type="button">
+              <svg class="icon"><use href="#undo"/></svg>Reset
+            </button>
+          </div>
+          <div class="protocol-field">
+            <label for="protocol">Protocol</label>
+            <div class="select">
+              <select id="protocol" name="protocol">
+                <option value="standard">Standard backoff</option>
+                <option value="penalty" selected>Penalty backoff</option>
+                <option value="rollback">Rollback backoff</option>
+                <option value="fixed">Fixed window</option>
+              </select>
+              <svg class="icon"><use href="#chevron"/></svg>
+            </div>
+          </div>
+          <div class="nodes-field">
+            <div class="row">
+              <label for="nodes">Number of nodes</label>
+              <div class="stepper">
+                <button id="decrease" type="button" aria-label="Remove one node">
+                  <svg class="icon"><use href="#minus"/></svg>
+                </button>
+                <output id="node-count" for="nodes">8</output>
+                <button id="increase" type="button" aria-label="Add one node">
+                  <svg class="icon"><use href="#plus"/></svg>
+                </button>
+              </div>
+            </div>
+            <input id="nodes" name="nodes" type="range" min="2" max="12" step="1" value="8">
+            <div class="ticks" aria-hidden="true"></div>
+          </div>
+          <button type="submit" class="primary" id="run">
+            <svg class="icon"><use href="#play"/></svg><span>Run simulation</span>
+          </button>
+        </form>
+
+        <div id="topology-container">
+          <div id="topology" class="card topology">
+            <div class="row">
+              <h2 id="topology-title"><svg class="icon"><use href="#network"/></svg>Network topology</h2>
+              <button class="icon-button" id="expand" type="button" aria-label="Expand network topology">
+                <svg class="icon"><use href="#expand-icon"/></svg>
+              </button>
+            </div>
+            <div id="diagram" role="group" aria-label="Nodes connected to one access point">
+              <div class="rings"></div>
+              <div id="stations"></div>
+              <div class="access-point" role="img" aria-label="Access point">
+                <img src="/wifi.svg" alt="">
+              </div>
+              <div id="node-tip" class="tooltip" hidden></div>
+            </div>
+            <div class="legend">
+              <span><i class="node-key"></i><span id="legend-count">8 nodes</span></span>
+              <span><i class="ap-key"></i>Access point</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p role="alert" id="error" hidden></p>
+      <section class="results" aria-labelledby="results-title" aria-busy="true">
+        <div class="results-heading row">
+          <h2 id="results-title">Simulation results</h2>
+          <span id="run-info"></span>
+          <button type="button" id="export" class="secondary" disabled>
+            <svg class="icon"><use href="#download"/></svg>Export CSV
+          </button>
+        </div>
+        <div class="metrics">
+          <article class="card">
+            <div class="row">
+              <h3><svg class="icon"><use href="#bars"/></svg>Collision probability per busy slot</h3>
+              <button type="button" class="icon-button" data-guide aria-label="How collision probability is calculated">
+                <svg class="icon"><use href="#info"/></svg>
+              </button>
+            </div>
+            <div class="comparison">
+              <div class="collision">
+                <div class="row">
+                  <span>Theoretical</span>
+                  <span class="count" id="expected">—</span>
+                  <strong id="expected-probability">—</strong>
+                </div>
+                <div class="track"><div id="expected-bar"></div></div>
+              </div>
+              <div class="collision">
+                <div class="row">
+                  <span>Simulated</span>
+                  <span class="count" id="observed">—</span>
+                  <strong id="observed-probability">—</strong>
+                </div>
+                <div class="track"><div id="observed-bar"></div></div>
+              </div>
+            </div>
+            <div class="row summary">
+              <span>Difference</span>
+              <span class="count" id="difference">—</span>
+              <strong id="probability-difference" title="Simulated minus theoretical, in percentage points">—</strong>
+            </div>
+          </article>
+          <article class="card">
+            <div class="row">
+              <h3><svg class="icon"><use href="#gauge"/></svg>Maximum throughput</h3>
+              <button type="button" class="icon-button" data-guide aria-label="How maximum throughput is calculated">
+                <svg class="icon"><use href="#info"/></svg>
+              </button>
+            </div>
+            <div class="throughput">
+              <div>
+                <div class="peak"><strong id="peak">—</strong> Mbps</div>
+                <span id="setting"></span>
+              </div>
+              <div id="chart" tabindex="0" role="slider" aria-label="Predicted throughput">
+                <svg viewBox="0 0 300 92" preserveAspectRatio="none" role="img" aria-label="Predicted throughput curve">
+                  <defs>
+                    <linearGradient id="area" x1="0" x2="0" y1="0" y2="1">
+                      <stop stop-color="currentColor" stop-opacity=".25"/>
+                      <stop offset="1" stop-color="currentColor" stop-opacity=".01"/>
+                    </linearGradient>
+                  </defs>
+                  <path class="grid" d="M0 12H300M0 50H300M0 88H300"/>
+                  <path id="fill" fill="url(#area)"/>
+                  <path id="curve" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+                  <path id="marker" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 3"/>
+                </svg>
+                <div class="point" hidden></div>
+                <div class="axis"></div>
+                <div id="axis-title"></div>
+                <div id="curve-tip" class="tooltip" hidden></div>
+              </div>
+            </div>
+            <div class="row summary"><span id="rate-label">Simulated at peak</span><strong id="throughput">—</strong></div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <section id="runs" hidden>
+      <div class="page-title row"><h1>Run history</h1></div>
+      <p>Collision percentages show the share of busy slots with a collision. Counts appear in parentheses. Runs are available until you reload the page.</p>
+      <div class="card table-container">
+        <table>
+          <thead>
+            <tr><th>Run</th><th>Protocol</th><th>Nodes</th><th>Peak setting</th><th>Theoretical collisions</th><th>Simulated collisions</th><th>Max Mbps</th><th>Simulated Mbps</th><th></th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+        <p id="empty">No completed runs yet.</p>
+      </div>
+    </section>
+    <div class="sr-only" role="status" id="announcement"></div>
+  </main>
+
+  <dialog id="zoom" aria-labelledby="topology-title"></dialog>
+  <dialog id="guide" class="card" aria-labelledby="guide-title">
+    <div class="row">
+      <h2 id="guide-title"><svg class="icon"><use href="#book"/></svg>Model guide</h2>
+      <button type="button" class="icon-button" id="close-guide" aria-label="Close model guide">
+        <svg class="icon"><use href="#close"/></svg>
+      </button>
+    </div>
+    <h3>Saturated channel</h3>
+    <p>All 2–12 nodes always have a frame ready. They share one channel and can hear each other. Waiting nodes freeze their counters during a transmission. The channel can still be idle while the counters count down.</p>
+    <h3>Backoff protocols</h3>
+    <p><b>Standard backoff</b> starts each frame with 16 possible counter values. It doubles the window after each collision up to 1,024 values. All protocols drop a frame after seven failed attempts.</p>
+    <p><b>Penalty</b> uses the largest window for the next frame after a normal frame succeeds on its first try. Normal retries increase the window.</p>
+    <p><b>Rollback</b> starts each frame at the largest window and decreases it on retries. <b>Fixed window</b> uses one width for every attempt.</p>
+    <h3>Maximum throughput</h3>
+    <p>For Penalty and Rollback the model finds the highest predicted aggregate rate over factors from 1.00 to 2.60 in steps of 0.01. Fixed window tests widths from 2 to 160. The curve shows these predictions. Each run tests the peak setting with a fresh random seed.</p>
+    <p>Standard backoff always uses a factor of 2. Its maximum is the saturated rate at the selected node count. The curve shows how this rate changes with the number of nodes.</p>
+    <p>Throughput is the number of bits delivered in successful 1,540-byte frames divided by elapsed time. Idle, successful and collision slots last 9, 322 and 292 µs respectively.</p>
+    <h3>Collision probability per busy slot</h3>
+    <p>Two or more nodes transmitting together count as one collision. After 4,000 warm-up busy slots, each trial counts 150,000 busy slots, including successes and collisions.</p>
+    <p>The percentages show the chance that a busy slot contains a collision. Idle slots are excluded. The model divides the collision probability per channel slot by the probability that a slot is busy. The simulation divides the observed collision count by 150,000.</p>
+    <p>The counts appear beside the percentages. The theoretical count is rounded to the nearest whole collision. The difference is simulated minus theoretical, in collisions and percentage points (pp). The bars run from 0% to 100%.</p>
+  </dialog>
+</body>
+</html>
